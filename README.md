@@ -82,7 +82,21 @@ pip install -r requirements.txt
 
 ### 2. 准备数据与权重
 
-仓库**不包含** RPC 数据集与训练权重，获取方式见下一节。数据准备与训练命令：
+仓库**不包含** RPC 数据集与训练权重。如果只想运行推理/演示，可直接从 GitHub Release 下载已训练权重：
+
+- **Release 页面（tag `1.0`）**：https://github.com/Valor06/DualCam-SmartRetail-Vision/releases/tag/1.0
+- **全部 Releases**：https://github.com/Valor06/DualCam-SmartRetail-Vision/releases
+
+下载后放到以下默认路径：
+
+| 权重 | 放置路径 |
+| --- | --- |
+| YOLOv8n 检测权重 | `outputs/detector/rpc_yolov8n_best.pt` |
+| ResNet-18 ReID 权重 | `outputs/reid/resnet18_rpc.pth` |
+
+> Release 资产文件名可能带版本号，下载后按上表重命名即可；如果 Release 提供了权重压缩包，可直接解压到项目根目录。权重文件不进入 Git 仓库，仅通过 Release 分发。
+
+需要从头训练时，再执行下面的数据准备与训练命令：
 
 ```bash
 python tools/prepare_data.py --task all
@@ -164,7 +178,7 @@ python tools/plot_poster_charts.py
   └── instances_test2019.json
   ```
 - **预训练权重**：`configs/retail_config.yaml` 中 `paths.pretrained_weights` 默认指向 `../archive/yolov8n.pt`。如果本地没有该文件，可下载官方 `yolov8n.pt` 放到该路径，或修改配置。
-- **微调权重**：`*.pt` / `*.pth` 已被 `.gitignore` 排除。克隆仓库后需先训练，或手动将权重放到：
+- **微调权重**：`*.pt` / `*.pth` 已被 `.gitignore` 排除。可直接从 [Release 1.0](https://github.com/Valor06/DualCam-SmartRetail-Vision/releases/tag/1.0) 下载，或训练生成后放到：
   - `outputs/detector/rpc_yolov8n_best.pt`
   - `outputs/reid/resnet18_rpc.pth`
 - `datasets/` 与 `outputs/` 均不进入 Git 仓库，避免提交数十 GB 数据和权重。
