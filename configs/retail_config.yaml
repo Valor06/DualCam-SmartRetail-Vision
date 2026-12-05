@@ -1,0 +1,110 @@
+# DualCam-SmartRetail-Vision 统一配置文件
+# 所有路径均相对于项目根目录（DualCam-SmartRetail-Vision/），
+# 在 Windows 与 WSL2 之间可以共用同一份配置。
+
+project:
+  name: DualCam-SmartRetail-Vision
+  seed: 42
+
+# ---------------------------------------------------------------------------
+# 路径
+# ---------------------------------------------------------------------------
+paths:
+  rpc_root: datasets/RPC_raw                 # RPC 原始数据（train2019/val2019/test2019 + instances_*.json）
+  yolo_root: datasets/processed/rpc_yolo     # prepare_data.py 生成的 YOLO 数据集
+  reid_root: datasets/processed/reid         # prepare_data.py 生成的 ReID 样本清单
+  crop_cache: datasets/processed/rpc_crops   # 单品裁剪缓存（拼贴合成加速用）
+  pretrained_weights: ../archive/yolov8n.pt  # 本地预训练权重（不联网下载）
+  detector_weights: outputs/detector/rpc_yolov8n_best.pt  # 微调后推理默认权重
+  reid_ckpt: outputs/reid/resnet18_rpc.pth   # ReID 特征提取器最佳权重
+  outputs: outputs
+
+# ---------------------------------------------------------------------------
+# 数据与检测数据合成
+# ---------------------------------------------------------------------------
+data:
+  num_classes: 200      # RPC 2019 的 SKU 类别数（校验用）
+  min_box_size: 8       # 小于该像素边长的框直接丢弃
+  synthesis:
+    num_synthetic: 8000     # 由 train2019 单品图拼贴生成的多商品训练图数量
+    products_min: 6         # 每张合成图最少商品数
+    products_max: 14        # 每张合成图最多商品数
+    image_size: 1024        # 合成图边长（正方形），训练时由 YOLO 再缩放到 imgsz
+    jpeg_quality: 95
+    real_train_ratio: 0.2   # val2019 中按场景划分出的“真实图训练集”比例，其余作为验证集
+    link_mode: hardlink     # 真实 val2019 图片的落盘方式：hardlink / symlink / copy
+    max_products: 0         # 仅用前 N 张单品裁剪做合成（0 = 全部；调试可设小值）
+    crop_cache_size: 320    # 单品裁剪缓存的最长边像素
+    use_crop_cache: true
+
+# ---------------------------------------------------------------------------
+# 检测推理
+# ---------------------------------------------------------------------------
+detector:
+  backend: auto          # auto / torch / onnx
+  device: auto           # auto / cpu / cuda:0 / mps
+  img_size: 640
+  conf_thres: 0.25
+  iou_thres: 0.45
+  max_det: 100
+  class_agnostic_nms: false
+
+# ---------------------------------------------------------------------------
+# YOLOv8-nano 训练
+# ---------------------------------------------------------------------------
+detector_train:
+  epochs: 50
+  batch: 16
+  imgsz: 640
+  workers: 4
+  patience: 20
+  optimizer: auto
+  lr0: 0.01
+  device: auto
+  cache: false
+  project: outputs/detector
+  name: rpc_yolov8n
+
+# ---------------------------------------------------------------------------
+# ReID（ResNet-18，512 维 L2 归一化特征）
+# ---------------------------------------------------------------------------
+reid:
+  device: auto
+  num_classes: 200
+  embedding_dim: 512
+  img_size: 224
+  batch_size: 64
+  epochs: 30
+  lr: 0.0003
+  weight_decay: 0.0005
+  label_smoothing: 0.1
+  num_workers: 8
+  pretrained: true        # 尝试加载 ImageNet 预训练，失败则自动从头训练
+  val_camera: 3           # 留出该相机视角（0-3）作为验证集，检验跨视角泛化
+  val_max_samples: 4000   # 验证集抽样上限（控制 Rank-1 计算量）
+  project: outputs/reid
+  name: resnet18_rpc
+
+# ---------------------------------------------------------------------------
+# 双视角匹配（CrossViewMatcher）
+# ---------------------------------------------------------------------------
+matching:
+  w_feat: 0.65            # 外观特征余弦距离权重
+  w_cls: 0.20             # 类别不一致惩罚权重
+  w_spatial: 0.15         # 货架层板空间先验权重
+  max_match_cost: 0.55    # 超过该代价视为无效配对
+  occ_iou_thresh: 0.25    # 商品框与手部框 IoU 超过该值视为被遮挡
+  occ_weight_factor: 0.35 # 被遮挡视角的特征融合降权系数
+  row_bands:              # 归一化高度 [0,1] 上的层板区间
+    - [0.0, 0.35]
+    - [0.35, 0.70]
+    - [0.70, 1.0]
+  default_img_width: 1280
+  default_img_height: 720
+
+# ---------------------------------------------------------------------------
+# 交易状态机（TransactionFSM）
+# ---------------------------------------------------------------------------
+transaction:
+  missing_frames_thresh: 12   # 连续未见多少帧后确认商品被拿走
+  reappear_frames_thresh: 6   # 曾被拿走的商品再次稳定出现多少帧后确认放回

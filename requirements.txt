@@ -1,0 +1,13 @@
+# Core runtime dependencies
+ultralytics>=8.4
+torch>=2.0
+torchvision>=0.15
+opencv-python>=4.8
+numpy>=1.24
+scipy>=1.10
+PyYAML>=6.0
+tqdm>=4.65
+Pillow>=10.0
+
+# Poster / architecture figures
+matplotlib>=3.7
