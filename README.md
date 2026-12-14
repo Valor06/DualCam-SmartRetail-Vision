@@ -29,12 +29,15 @@
 
 ```text
 DualCam-SmartRetail-Vision/
+├── app.py                          # Streamlit 交互式可视化与自选商品结算平台
 ├── main.py                         # 双路联调与可视化主入口
 ├── configs/
 │   └── retail_config.yaml          # 路径、检测、ReID、匹配、状态机统一配置
 ├── core/
 │   ├── config.py                   # 类型化配置 + 自动设备检测
 │   ├── cross_view_matcher.py       # 跨视角匈牙利匹配
+│   ├── interactive_session.py      # 交互式双视角货架会话与剧本推演引擎
+│   ├── sku_catalog.py              # RPC SKU 名称映射、计价与电子小票生成
 │   └── transaction_fsm.py          # 交易状态机
 ├── models/
 │   ├── detector.py                 # YOLOv8 推理封装
@@ -109,7 +112,24 @@ python tools/train_reid.py
 - 检测：`outputs/detector/rpc_yolov8n_best.pt`
 - ReID：`outputs/reid/resnet18_rpc.pth`
 
-### 3. 运行演示
+### 3. 运行交互式可视化平台（Streamlit Web UI，推荐）
+
+在原有双视角视觉管线基础上，本项目新增了交互式 Web 可视化平台（`app.py`），支持上传任意货架图或使用内置示例图，**自主选择任意商品执行“拿走 / 放回”**，实时驱动 YOLOv8 + ReID + 跨视角匈牙利匹配 + 交易状态机，并生成可导出的电子小票与自定义演示 GIF：
+
+```bash
+streamlit run app.py
+```
+
+启动后在浏览器访问 `http://localhost:8501`，核心功能包括：
+- **交互式自选商品购物台**：货架商品卡片展示（缩略图、Global ID、品类与单价、双视角状态），一键或批量拿走/放回，实时展示双视角匹配连线、购物车与状态机事件流，支持关门生成电子小票（导出 JSON / CSV）。
+- **自定义剧本推演与帧级回放**：自由组合多件“拿走商品”与“中途放回商品”，逐帧拖动查看状态迁移并一键导出自定义 GIF。
+- **双视角视频流检测 & 算法实时调参**：支持在线调节 `conf`、`IoU`、`max_match_cost`、防抖帧数，并集成系统架构与消融实验看板。
+
+| 初始开门盘点与跨视角匹配连线 | 自主选择商品拿取与实时状态机日志 | 关门自动生成电子小票 |
+| :---: | :---: | :---: |
+| ![初始盘点](assets/webui_screenshots/webui_01_init_dualcam.png) | ![自选拿取](assets/webui_screenshots/webui_02_select_and_cart.png) | ![关门小票](assets/webui_screenshots/webui_03_settlement_receipt.png) |
+
+### 4. 运行命令行演示
 
 ```bash
 # 一键合成双视角演示（结果写入 assets/）

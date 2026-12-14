@@ -11,3 +11,6 @@ Pillow>=10.0
 
 # Poster / architecture figures
 matplotlib>=3.7
+
+# Interactive visualization app (Streamlit)
+streamlit>=1.36
